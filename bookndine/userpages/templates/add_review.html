@@ -1,0 +1,91 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Reviews — {{ restaurant.name }} | Book-n-Dine</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* --- Reset and basics --- */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { height:100%; margin:0; padding:0; background:#0d0d0d; color:#dcdcdc; font-family:'Poppins',sans-serif; overflow-x:hidden; }
+    a { color:#d2ff1c; text-decoration:none; }
+    .container { max-width:900px; margin:0 auto; padding:18px; }
+
+    h2, h3, h4 { color:#d2ff1c; margin-top:0; }
+
+    /* --- Cards --- */
+    .card { background:#121212; padding:18px; border-radius:12px; border:1px solid rgba(255,255,255,0.02); margin-bottom:16px; }
+    .card .badge { padding:4px 8px; border-radius:8px; font-weight:600; color:#fff; }
+
+    /* --- Form --- */
+    .form-label { font-weight:600; margin-bottom:6px; display:block; }
+    .form-control, .form-select { width:100%; padding:10px; border-radius:8px; border:1px solid rgba(210,255,28,0.5); background:#0d0d0d; color:#dcdcdc; }
+    .form-control:focus, .form-select:focus { outline:none; border-color:#d2ff1c; box-shadow:0 0 0 2px rgba(210,255,28,0.2); }
+    .btn { display:inline-block; padding:12px 20px; border-radius:10px; font-weight:700; cursor:pointer; border:none; transition:0.2s; }
+    .btn-primary { background:#d2ff1c; color:#000; }
+    .btn-primary:hover { background:#c1eb18; }
+
+    /* --- Review card --- */
+    .review-user { font-weight:700; color:#d2ff1c; }
+    .review-comment { margin:6px 0; color:#dcdcdc; }
+    .review-meta { font-size:13px; color:rgba(220,220,220,0.6); }
+
+    /* --- Back button --- */
+    .back-btn { margin-bottom:16px; display:inline-block; padding:10px 16px; border-radius:8px; background:rgba(210,255,28,0.2); color:#d2ff1c; font-weight:600; text-decoration:none; }
+    .back-btn:hover { background:rgba(210,255,28,0.35); }
+
+    /* --- Responsive --- */
+    @media(max-width:600px){ .container { padding:12px; } }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <!-- Back Button -->
+  <a href="{% url 'restaurant_detail' restaurant.id %}" class="back-btn">← Back to {{ restaurant.name }}</a>
+
+  <!-- Page Header -->
+  <h2>Reviews for {{ restaurant.name }}</h2>
+  <p style="color:rgba(220,220,220,0.7); margin-bottom:20px;">Share your experience or read what others have said.</p>
+
+  <!-- Review Form Card -->
+  <div class="card">
+    <h3>Leave a Review</h3>
+    <form method="POST">
+      {% csrf_token %}
+      <!-- Rating -->
+      <label for="rating" class="form-label">Rating</label>
+      <select name="rating" id="rating" class="form-select">
+        <option value="">Select Rating</option>
+        {% for i in "12345" %}
+          <option value="{{ i }}">{{ i }} ⭐</option>
+        {% endfor %}
+      </select>
+
+      <!-- Comment -->
+      <label for="comment" class="form-label" style="margin-top:12px;">Comment</label>
+      <textarea name="comment" id="comment" rows="4" class="form-control" placeholder="Write your review here..."></textarea>
+
+      <button type="submit" class="btn btn-primary" style="margin-top:12px;">Submit Review</button>
+    </form>
+  </div>
+
+  <!-- Previous Reviews Section -->
+  <h3 style="margin-top:30px;">Previous Reviews</h3>
+
+  {% for review in restaurant.reviews.all %}
+    <div class="card">
+      <div class="review-user">{{ review.user.username }} <span class="badge" style="background:#FFB300">{{ review.rating }} ⭐</span></div>
+      <div class="review-comment">{{ review.comment }}</div>
+      <div class="review-meta">{{ review.created_at|date:"d M Y H:i" }}</div>
+    </div>
+  {% empty %}
+    <p style="color:rgba(220,220,220,0.7);">No reviews yet. Be the first to review!</p>
+  {% endfor %}
+</div>
+
+</body>
+</html>

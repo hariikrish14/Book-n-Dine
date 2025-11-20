@@ -1,0 +1,250 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Admin Users | Book-n-Dine</title>
+
+<!-- Poppins -->
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --bg-900: #0d0d0d;
+  --bg-800: #1d1d1d;
+  --muted-text: #f6f6f6;
+  --accent: #d2ff1c;
+  --glass: rgba(255,255,255,0.02);
+  --card-radius: 14px;
+  --sidebar-w: clamp(220px, 18vw, 300px);
+  --gap: clamp(12px, 1.6vw, 22px);
+  --danger: #dc3545;
+  --success: #28a745;
+}
+
+/* Reset & body */
+*{ box-sizing: border-box; }
+html,body{ height:100%; margin:0; font-family:'Poppins',sans-serif; color: var(--muted-text);}
+body{
+  min-height:100vh;
+  background: linear-gradient(180deg,var(--bg-900) 0%, #060606 100%);
+  display:flex; overflow:hidden;
+}
+.app { display:flex; width:100%; gap:var(--gap); align-items:stretch; padding:calc(var(--gap)*0.9); }
+
+/* Sidebar */
+.sidebar{
+  width: var(--sidebar-w);
+  min-width:180px;
+  background: linear-gradient(180deg, rgba(29,29,29,0.95), var(--bg-800));
+  border-radius:12px;
+  padding:20px;
+  display:flex; flex-direction:column; gap:14px;
+  box-shadow: 0 12px 40px rgba(0,0,0,0.65);
+  border:1px solid rgba(210,255,28,0.06);
+  position: relative; z-index:40;
+}
+.brand{ display:flex; gap:12px; align-items:center; margin-bottom:4px; }
+.logo{
+  width:48px; height:48px; border-radius:10px; display:grid; place-items:center;
+  font-weight:700; font-size:18px; color: var(--bg-900);
+  background: linear-gradient(135deg,var(--accent), rgba(210,255,28,0.65));
+  box-shadow: 0 6px 20px rgba(210,255,28,0.08);
+}
+.brand .title .name { color:var(--accent); font-weight:700; font-size:1rem; }
+.brand .title .role { color: rgba(246,246,246,0.75); font-size:12px; }
+
+nav.menu{ display:flex; flex-direction:column; gap:8px; margin-top:6px; }
+nav.menu a{
+  display:flex; align-items:center; gap:10px;
+  padding:10px; border-radius:10px;
+  color: var(--muted-text); text-decoration:none; font-weight:500;
+  transition: all .18s ease; border:1px solid transparent;
+}
+nav.menu a:hover{ transform: translateY(-3px); background: rgba(210,255,28,0.06); border-color: rgba(210,255,28,0.08); color: var(--accent); }
+nav.menu a.active{ background: linear-gradient(90deg, rgba(210,255,28,0.08), rgba(210,255,28,0.03)); border-color: rgba(210,255,28,0.10); color: var(--accent); box-shadow: inset 0 6px 12px rgba(210,255,28,0.03); }
+
+.sidebar-footer{ margin-top:auto; font-size:12px; color: rgba(246,246,246,0.6); }
+
+.overlay{ display:none; position:fixed; inset:0; background: rgba(0,0,0,0.45); z-index:30; opacity:0; transition: opacity .25s ease; }
+.overlay.show{ display:block; opacity:1; }
+
+.main{ flex:1; padding:20px; overflow:auto; display:flex; flex-direction:column; gap:var(--gap); }
+.topbar{ display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.hamburger{ display:none; background: var(--bg-800); border-radius:10px; width:44px; height:44px; display:grid; place-items:center; cursor:pointer; border:1px solid rgba(255,255,255,0.03); box-shadow:0 6px 18px rgba(0,0,0,0.5); color:var(--muted-text); font-size:20px; }
+.page-title{ color: var(--accent); font-weight:600; font-size:20px; }
+
+/* Table styling */
+.table-wrapper{
+  overflow-x:auto;
+  border-radius:12px;
+  margin-top:12px;
+}
+table{ width:100%; border-collapse:collapse; min-width:800px; }
+th, td{ padding:12px; text-align:left; border-bottom:1px solid rgba(255,255,255,0.08); vertical-align:middle; }
+th{ background: rgba(210,255,28,0.2); color:var(--accent); }
+
+/* Buttons */
+td a.inline-btn {
+  display: inline-block;
+  text-decoration: none;
+  padding: 6px 10px;
+  border-radius: 8px;
+  margin: 4px 2px 4px 0;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.btn-activate{ background: var(--success); color:#000; }
+.btn-suspend{ background: #ffb300; color:#000; }
+.btn-delete{ background: var(--danger); color:#fff; }
+.btn-view{ background:#007bff;color:#fff; }
+.btn-chat{ background: linear-gradient(90deg,var(--accent),#bff016); color:#000; }
+
+.meta-small{ font-size:12px; color:#cfcfcf; }
+
+/* Responsive */
+@media (max-width:980px){
+  .sidebar{ position:fixed; left:-120%; top:12px; bottom:12px; width:min(76%,320px); transition:left .28s ease; z-index:50; }
+  .sidebar.open{ left:12px; }
+  .hamburger{ display:block; }
+  .app{ padding:8px; }
+  .overlay{ display:block; opacity:0; }
+  table{ font-size:13px; min-width:600px; }
+  td a.inline-btn{
+    display:block;
+    width:100%;
+    margin-bottom:6px;
+  }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div id="overlay" class="overlay" onclick="toggleSidebar(false)"></div>
+
+  <!-- Sidebar -->
+  <aside id="sidebar" class="sidebar">
+    <div class="brand">
+      <div class="logo">BD</div>
+      <div class="title">
+        <div class="name">Book-n-Dine</div>
+        <div class="role">Admin</div>
+      </div>
+    </div>
+    <nav class="menu">
+      <a href="{% url 'admin_dashboard' %}">Dashboard</a>
+      <a href="{% url 'admin_users' %}" class="active">Users</a>
+      <a href="{% url 'admin_restaurants' %}">Restaurants</a>
+      <a href="{% url 'admin_reservations' %}">Reservations</a>
+      <a href="{% url 'admin_inbox' %}">Messages</a>
+      <a href="{% url 'user_logout' %}">Logout</a>
+    </nav>
+    <div class="sidebar-footer">v1.0 • Book-n-Dine</div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main">
+    <div class="topbar">
+      <button class="hamburger" onclick="toggleSidebar(true)">☰</button>
+      <div>
+        <div class="page-title">All Users</div>
+        <div class="meta-small">Manage registered users and owners</div>
+      </div>
+      <div class="meta-small">Server: {{ now|default:"-" }}</div>
+    </div>
+
+    <section class="panel">
+      <h4 style="margin:0;color:var(--accent)">Registered Users</h4>
+      {% if users %}
+      <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Username</th>
+            <th>Email</th>
+            <th>Phone</th>
+            <th>Role</th>
+            <th>Status</th>
+            <th>Date joined</th>
+            <th>Last login</th>
+            <th>Restaurants</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for user in users %}
+          <tr>
+            <td>{{ forloop.counter }}</td>
+            <td>
+              <div style="font-weight:700">{{ user.username }}</div>
+              <div class="meta-small">{{ user.get_full_name|default:"—" }}</div>
+            </td>
+            <td>{{ user.email|default:"-" }}</td>
+            <td>{{ user.phone_number|default:"-" }}</td>
+            <td>
+              {% if user.is_superuser %}
+                Admin
+              {% elif user.restaurants.exists %}
+                Owner
+              {% else %}
+                Customer
+              {% endif %}
+            </td>
+            <td>
+              {% if user.is_active %}
+                <span style="color:var(--success);font-weight:700">Active</span>
+              {% else %}
+                <span style="color:var(--danger);font-weight:700">Suspended</span>
+              {% endif %}
+            </td>
+            <td>{{ user.date_joined|date:"Y-m-d H:i" }}</td>
+            <td>{{ user.last_login|default:"-" }}</td>
+            <td>
+              {% if user.restaurants.exists %}
+                  {% for r in user.restaurants.all %}
+                      <div class="meta-small">{{ r.name }}</div>
+                  {% endfor %}
+              {% else %}
+                  <div class="meta-small">—</div>
+              {% endif %}
+            </td>
+            <td>
+                {% if user.is_active %}
+                    <a href="{% url 'suspend_user' user.id %}" class="inline-btn btn-suspend">Suspend</a>
+                {% else %}
+                    <a href="{% url 'activate_user' user.id %}" class="inline-btn btn-activate">Activate</a>
+                {% endif %}
+                <a href="{% url 'delete_user' user.id %}" class="inline-btn btn-delete" onclick="return confirm('Delete user permanently?')">Delete</a>
+                <a href="{% url 'view_user' user.id %}" class="inline-btn btn-view">View</a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      {% else %}
+        <p style="margin-top:12px;color:rgba(246,246,246,0.6);">No registered users found.</p>
+      {% endif %}
+    </section>
+  </main>
+</div>
+
+<script>
+  // Sidebar toggle
+  const sidebar = document.getElementById('sidebar');
+  const overlay = document.getElementById('overlay');
+  function toggleSidebar(open){
+    if(open===true){ sidebar.classList.add('open'); overlay.classList.add('show'); }
+    else if(open===false){ sidebar.classList.remove('open'); overlay.classList.remove('show'); }
+    else{ sidebar.classList.toggle('open'); overlay.classList.toggle('show'); }
+  }
+  overlay?.addEventListener('click',()=>toggleSidebar(false));
+  window.addEventListener('resize',()=>{ if(window.innerWidth>980){ sidebar.classList.remove('open'); overlay.classList.remove('show'); } });
+</script>
+</body>
+</html>

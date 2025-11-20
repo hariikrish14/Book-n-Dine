@@ -1,0 +1,306 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>My Reservations | Book-n-Dine</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+
+<style>
+:root{
+  --bg-900:#0d0d0d;
+  --bg-800:#1d1d1d;
+  --accent:#d2ff1c;
+  --muted:#e8e8e8;
+  --card:#111;
+  --radius:14px;
+}
+
+*{margin:0; padding:0; box-sizing:border-box;}
+
+body{
+  font-family:'Poppins',sans-serif;
+  background:var(--bg-900);
+  color:var(--muted);
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
+}
+
+/* NAV */
+nav{
+  width:100%;
+  background:var(--bg-800);
+  padding:12px 20px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  position:sticky;
+  top:0;
+  z-index:100;
+}
+nav .logo{
+  font-weight:700;
+  color:var(--accent);
+  font-size:1.3rem;
+}
+nav ul{
+  list-style:none;
+  display:flex;
+  gap:20px;
+}
+nav ul li a{
+  text-decoration:none;
+  color:var(--muted);
+  font-weight:500;
+}
+nav ul li a:hover{
+  color:var(--accent);
+}
+
+/* GRID */
+.reservation-grid{
+  width:90%;
+  margin:20px auto;
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+  gap:20px;
+}
+
+/* CARD */
+.reservation-card{
+  background:var(--card);
+  border-radius:var(--radius);
+  border:1px solid #222;
+  overflow:hidden;
+  transition:0.25s ease;
+}
+.reservation-card:hover{
+  transform:translateY(-4px);
+  box-shadow:0 12px 30px rgba(0,0,0,0.35);
+}
+
+.card-img{
+  width:100%;
+  height:160px;
+  object-fit:cover;
+}
+
+/* CONTENT */
+.card-body{
+  padding:14px;
+}
+
+.card-body h3{
+  color:var(--accent);
+  font-size:1.1rem;
+  font-weight:600;
+  margin-bottom:4px;
+}
+.card-body p{
+  font-size:0.9rem;
+  opacity:0.85;
+  margin-bottom:6px;
+}
+
+/* META */
+.meta-row{
+  display:flex;
+  justify-content:space-between;
+  font-size:0.85rem;
+  opacity:0.75;
+  margin:4px 0;
+}
+
+/* BADGES */
+.badges{
+  display:flex;
+  gap:6px;
+  flex-wrap:wrap;
+  margin:10px 0;
+}
+
+.badge{
+  padding:4px 10px;
+  border-radius:20px;
+  font-size:0.75rem;
+  font-weight:600;
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+}
+
+/* Badge Colours */
+.badge-paid{background:#16c47f; color:#fff;}
+.badge-pending{background:#ffb300; color:#000;}
+.badge-failed{background:#ff4f4f; color:#fff;}
+
+.badge-active{background:#d2ff1c; color:#000;}
+.badge-cancelled{background:#888; color:#fff;}
+.badge-completed{background:#0af; color:#000;}
+
+.badge-qr{background:#fff; color:#000;}
+
+/* ACTIONS */
+.actions{
+  display:flex;
+  gap:10px;
+  margin-top:12px;
+}
+.actions a, .actions button{
+  flex:1;
+  border:none;
+  padding:8px;
+  border-radius:8px;
+  font-weight:600;
+  cursor:pointer;
+  text-align:center;
+  text-decoration:none;
+}
+
+.btn-cancel{
+  background:#ff4f4f;
+  color:#fff;
+}
+.btn-view{
+  background:var(--accent);
+  color:#000;
+}
+
+/* FOOTER */
+footer{
+  margin-top:auto;
+  background:var(--bg-800);
+  text-align:center;
+  padding:14px 0;
+}
+
+/* MOBILE NAV */
+.bottom-nav{
+  display:none;
+  position:fixed;
+  bottom:0;
+  width:100%;
+  background:var(--bg-800);
+  padding:7px 0;
+  border-top:1px solid #222;
+  justify-content:space-around;
+}
+.bottom-nav a{
+  text-decoration:none;
+  color:#ccc;
+  font-size:0.8rem;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+}
+.bottom-nav a.active{color:var(--accent);}
+
+@media(max-width:768px){
+  nav ul{display:none;}
+  .bottom-nav{display:flex;}
+}
+</style>
+</head>
+
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">Book-n-Dine</div>
+  <ul>
+    <li><a href="{% url 'user_homepage' %}">Home</a></li>
+    <li><a style="color:var(--accent)">Reservations</a></li>
+    <li><a href="{% url 'wishlist' %}">Wishlist</a></li>
+    <li><a href="{% url 'edit_userprofile' %}">Profile</a></li>
+  </ul>
+</nav>
+
+<!-- GRID -->
+<div class="reservation-grid">
+
+{% for r in reservations %}
+<div class="reservation-card">
+
+    {% if r.restaurant.cover_image %}
+    <img src="{{ r.restaurant.cover_image.url }}" class="card-img">
+    {% else %}
+    <img src="https://via.placeholder.com/400x160?text=Restaurant" class="card-img">
+    {% endif %}
+
+    <div class="card-body">
+        <h3>{{ r.restaurant.name }}</h3>
+        <p>{{ r.restaurant.address }}</p>
+
+        <div class="meta-row">
+          <span><i class="bi bi-calendar"></i> {{ r.date }}</span>
+          <span><i class="bi bi-clock"></i> {{ r.time }}</span>
+        </div>
+
+        <div class="meta-row">
+          <span><i class="bi bi-people"></i> {{ r.guests }} Guests</span>
+          <span><i class="bi bi-hash"></i> Table: {{ r.table.table_number }}</span>
+        </div>
+
+        <!-- BADGES -->
+        <div class="badges">
+
+          <!-- Payment -->
+          {% if r.payment_status == 'paid' %}
+          <span class="badge badge-paid"><i class="bi bi-check2-circle"></i> Paid</span>
+          {% elif r.payment_status == 'pending' %}
+          <span class="badge badge-pending"><i class="bi bi-hourglass-split"></i> Pending</span>
+          {% else %}
+          <span class="badge badge-failed"><i class="bi bi-x-circle"></i> Failed</span>
+          {% endif %}
+
+          <!-- Status -->
+          {% if r.status == 'active' %}
+          <span class="badge badge-active">Active</span>
+          {% elif r.status == 'cancelled' %}
+          <span class="badge badge-cancelled">Cancelled</span>
+          {% else %}
+          <span class="badge badge-completed">Completed</span>
+          {% endif %}
+
+          <!-- QR Code -->
+          {% if r.qr_code %}
+          <span class="badge badge-qr"><i class="bi bi-qr-code"></i> QR</span>
+          {% endif %}
+        </div>
+
+        <!-- ACTIONS -->
+        <div class="actions">
+            <a class="btn-view" href="{% url 'restaurant_detail' r.restaurant.id %}">View</a>
+
+            {% if r.status != 'cancelled' %}
+            <a class="btn-cancel" href="{% url 'cancel_reservation' r.id %}">Cancel</a>
+            {% endif %}
+        </div>
+
+    </div>
+</div>
+{% empty %}
+  <p style="padding:20px; text-align:center; color:#888;">No reservations found.</p>
+{% endfor %}
+
+</div>
+
+<footer>
+  © 2025 Book-n-Dine. All rights reserved.
+</footer>
+
+<!-- MOBILE NAV -->
+<div class="bottom-nav">
+  <a href="{% url 'user_homepage' %}"><i class="bi bi-house"></i>Home</a>
+  <a class="active"><i class="bi bi-calendar-check"></i>Reservations</a>
+  <a href="{% url 'wishlist' %}"><i class="bi bi-heart"></i>Wishlist</a>
+  <a href="{% url 'edit_userprofile' %}"><i class="bi bi-person"></i>Profile</a>
+</div>
+
+</body>
+</html>

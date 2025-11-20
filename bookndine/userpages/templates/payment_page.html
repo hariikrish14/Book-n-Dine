@@ -1,0 +1,109 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pay — {{ booking.restaurant.name }}</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{box-sizing:border-box}
+  html,body{height:100%;margin:0;background:#0d0d0d;color:#dcdcdc;font-family:'Poppins',sans-serif}
+  .container{max-width:700px;margin:40px auto;padding:20px}
+  .card{background:#1d1d1d;padding:20px;border-radius:12px;border:1px solid rgba(255,255,255,0.05)}
+  .title{color:#d2ff1c;font-weight:700;font-size:22px;margin-bottom:4px}
+  .muted{color:#aaa;font-size:13px}
+  .row{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px dashed #333}
+  .btn{display:inline-block;padding:12px 18px;border-radius:10px;border:none;font-weight:700;cursor:pointer;text-align:center}
+  .btn-primary{background:#d2ff1c;color:#000;font-size:16px}
+  .note{font-size:13px;color:#aaa;margin-top:12px}
+</style>
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+</head>
+<body>
+
+<div class="container">
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+      <div>
+        <div class="title">Complete Payment</div>
+        <div class="muted">{{ booking.restaurant.name }} • Booking #{{ booking.booking_id }}</div>
+      </div>
+      <div class="muted">Amount: <strong>₹{{ booking.price }}</strong></div>
+    </div>
+
+    <div style="margin-top:16px">
+      <div class="row"><div>Date & Time</div><div><strong>{{ booking.date }} at {{ booking.time }}</strong></div></div>
+      <div class="row"><div>Table</div><div><strong>{{ booking.table.name }}</strong></div></div>
+      <div class="row"><div>Guests</div><div><strong>{{ booking.guests }}</strong></div></div>
+      <div class="row"><div>Total</div><div><strong>₹{{ booking.price }}</strong></div></div>
+    </div>
+
+    <div style="margin-top:20px">
+      <button id="payButton" class="btn btn-primary">Pay ₹{{ booking.price }}</button>
+    </div>
+
+    <div class="note">
+      Payments handled securely by Razorpay Test Mode.<br>
+      Use <strong>official test card</strong>: 4386 2894 0766 0153, Expiry: Any future date, CVV: 123, OTP: 1234
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const razorpayKey = '{{ razorpay_key_id }}';
+  const bookingPrice = parseFloat('{{ booking.price|floatformat:2 }}');
+  const amountPaise = Math.round(bookingPrice * 100);
+  const bookingPk = '{{ booking.pk }}';
+  const bookingName = '{{ booking.name|escapejs }}';
+  const bookingEmail = '{{ booking.email|default:"test@example.com"|escapejs }}';
+  const bookingPhone = '{{ booking.phone|default:"9999999999"|escapejs }}';
+  const restaurantName = '{{ booking.restaurant.name|escapejs }}';
+  const bookingId = '{{ booking.booking_id }}';
+
+  document.getElementById('payButton').addEventListener('click', function(){
+    const options = {
+      key: razorpayKey,
+      amount: amountPaise,
+      currency: "INR",
+      name: restaurantName,
+      description: 'Booking #' + bookingId,
+      order_id: '{{ order.id }}',
+      handler: function(response){
+        const data = new FormData();
+        data.append('razorpay_payment_id', response.razorpay_payment_id);
+        data.append('razorpay_order_id', response.razorpay_order_id);
+        data.append('razorpay_signature', response.razorpay_signature);
+        data.append('booking_id', bookingPk);
+
+        fetch("{% url 'payment_verify' %}", {
+          method: 'POST',
+          body: data,
+          headers: { 'X-CSRFToken': '{{ csrf_token }}' }
+        })
+        .then(res => res.json())
+        .then(res => {
+          if(res.status === 'success'){
+            window.location.href = "{% url 'payment_success' booking.pk %}";
+          } else {
+            alert('Payment verification failed: ' + (res.message || 'Unknown error'));
+          }
+        })
+        .catch(err => alert('Network error while verifying payment.'));
+      },
+      prefill: { name: bookingName, email: bookingEmail, contact: bookingPhone },
+      theme: { color: '#d2ff1c' }
+    };
+
+    const rzp = new Razorpay(options);
+    rzp.on('payment.failed', function(resp){
+      alert('Payment failed: ' + (resp.error.description || 'Unknown'));
+    });
+    rzp.open();
+  });
+})();
+</script>
+
+</body>
+</html>

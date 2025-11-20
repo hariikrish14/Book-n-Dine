@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Owner Registration | Book-n-Dine</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    body {
+      background: #0d0d0d;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Poppins', sans-serif;
+      padding: 15px;
+    }
+
+    .register-card {
+      background: #1d1d1d;
+      border-radius: 16px;
+      padding: 28px 24px;
+      width: 100%;
+      max-width: 400px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.18);
+      animation: fadeIn 0.6s ease;
+    }
+
+    h2 {
+      text-align: center;
+      font-weight: 700;
+      color: #d2ff1c;
+      font-size: 21px;
+      margin-bottom: 10px;
+    }
+
+    p.subtitle {
+      text-align: center;
+      font-size: 12px;
+      color: #bbb;
+      margin-bottom: 15px;
+    }
+
+    .form-control {
+      background: #111;
+      border: 1px solid #333;
+      color: white;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+    }
+    .form-control::placeholder {
+      color: #777;
+    }
+
+    .text-danger {
+      font-size: 12px;
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .name-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .name-row input {
+      flex: 1;
+    }
+
+    .btn-register {
+      background: #d2ff1c;
+      border: none;
+      width: 100%;
+      border-radius: 10px;
+      color: #0d0d0d;
+      font-weight: 600;
+      padding: 10px;
+      font-size: 14px;
+      transition: 0.3s ease;
+      margin-top: 5px;
+    }
+
+    .btn-register:hover {
+      background: #c9f713;
+      transform: translateY(-2px);
+    }
+
+    .msg {
+      color: #d32f2f;
+      text-align: center;
+      font-size: 13px;
+      margin-bottom: 5px;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 480px) {
+      .register-card {
+        padding: 22px 18px;
+        border-radius: 14px;
+        max-width: 360px;
+      }
+      h2 { font-size: 20px; }
+    }
+  </style>
+
+</head>
+<body>
+
+  <div class="register-card">
+    <h2>Register as Partner</h2>
+    <p class="subtitle">Become a Book-n-Dine Restaurant Owner</p>
+
+    {% if messages %}
+      {% for msg in messages %}
+        <p class="msg">{{ msg }}</p>
+      {% endfor %}
+    {% endif %}
+
+    <form method="POST" id="ownerForm">
+      {% csrf_token %}
+
+      <div class="name-row mb-2">
+        <div>
+          <input type="text" name="first_name" id="first_name" placeholder="First Name" class="form-control">
+          <small class="text-danger" id="fnameErr"></small>
+        </div>
+        <div>
+          <input type="text" name="last_name" id="last_name" placeholder="Last Name" class="form-control">
+          <small class="text-danger" id="lnameErr"></small>
+        </div>
+      </div>
+
+      <input type="text" name="username" id="username" placeholder="Username" class="form-control mb-1">
+      <small class="text-danger" id="usernameErr"></small>
+
+      <input type="email" name="email" id="email" placeholder="Email" class="form-control mb-1">
+      <small class="text-danger" id="emailErr"></small>
+
+      <input type="text" name="phone_number" id="phone" placeholder="Phone Number" class="form-control mb-1">
+      <small class="text-danger" id="phoneErr"></small>
+
+      <input type="text" name="license_number" id="license" placeholder="License Number (14 digits)" class="form-control mb-1">
+      <small class="text-danger" id="licenseErr"></small>
+
+      <input type="password" name="password1" id="password1" placeholder="Password" class="form-control mb-1">
+      <small class="text-danger" id="passwordErr"></small>
+
+      <input type="password" name="password2" id="password2" placeholder="Confirm Password" class="form-control mb-2">
+      <small class="text-danger" id="confirmPassErr"></small>
+
+      <button class="btn-register" id="submitBtn">Register</button>
+    </form>
+
+    <p class="text-center text-light mt-3">
+      Already have an account? <a href="{% url 'login' %}">Login</a>
+    </p>
+  </div>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+
+  const patterns = {
+    name: /^[A-Za-z]+$/,
+    username: /^[A-Za-z0-9_]{4,15}$/,
+    email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+    phone: /^[6-9]\d{9}$/,
+    license: /^1\d{13}$/,
+    password: /^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[@$!%*?&]).{8,}$/
+  };
+
+  function validate(input, pattern, errorField, message) {
+    const value = input.value.trim();
+    if (!pattern.test(value)) {
+      errorField.textContent = message;
+      return false;
+    }
+    errorField.textContent = "";
+    return true;
+  }
+
+  const fields = {
+    first_name: ["Only alphabets allowed", "name"],
+    last_name: ["Only alphabets allowed", "name"],
+    username: ["4-15 chars: letters, numbers, _", "username"],
+    email: ["Invalid email format", "email"],
+    phone: ["Must start with 6-9 and 10 digits", "phone"],
+    license: ["Must be 14 digits & start with 1", "license"],
+    password1: ["Use A-Z, a-z, 0-9 & special chars", "password"],
+  };
+
+  const form = document.getElementById("ownerForm");
+  const confirmPass = document.getElementById("password2");
+  const confirmPassErr = document.getElementById("confirmPassErr");
+
+  Object.keys(fields).forEach(id => {
+    const input = document.getElementById(id);
+    const errorEl = document.getElementById(id + "Err");
+    const [message, rule] = fields[id];
+
+    input.addEventListener("input", () =>
+      validate(input, patterns[rule], errorEl, message)
+    );
+  });
+
+  confirmPass.addEventListener("input", () => {
+    if (confirmPass.value !== document.getElementById("password1").value) {
+      confirmPassErr.textContent = "Passwords do not match";
+      return false;
+    }
+    confirmPassErr.textContent = "";
+    return true;
+  });
+
+  form.addEventListener("submit", (e) => {
+    let valid = true;
+    Object.keys(fields).forEach(id => {
+      const input = document.getElementById(id);
+      const errorEl = document.getElementById(id + "Err");
+      const [message, rule] = fields[id];
+      if (!validate(input, patterns[rule], errorEl, message)) valid = false;
+    });
+    if (confirmPass.value !== document.getElementById("password1").value) valid = false;
+    if (!valid) e.preventDefault();
+  });
+
+});
+</script>
+
+</body>
+</html>

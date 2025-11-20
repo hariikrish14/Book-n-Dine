@@ -1,0 +1,76 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Booking History</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+  *,*::before,*::after{box-sizing:border-box}
+  html,body{height:100%;margin:0;background:#0d0d0d;color:#dcdcdc;font-family:'Poppins',sans-serif}
+  .container{max-width:1100px;margin:20px auto;padding:14px}
+  .title{color:#d2ff1c;font-weight:700;font-size:20px;margin-bottom:8px}
+  .muted{color:#aaa;font-size:13px}
+  .card{background:#1d1d1d;padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,0.03)}
+  .table{width:100%;border-collapse:collapse;margin-top:12px}
+  .table th,.table td{padding:10px;border-bottom:1px dashed #333;text-align:left;vertical-align:middle}
+  .tag{background:#111;padding:6px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.03)}
+  .btn{display:inline-block;padding:8px 12px;border-radius:8px;border:none;font-weight:700;cursor:pointer}
+  .btn-ghost{background:transparent;border:1px solid #333;color:#dcdcdc}
+  @media(max-width:700px){
+    .container{padding:10px}
+    .table th:nth-child(3),.table td:nth-child(3){display:none}
+    .table th,.table td{padding:8px}
+    .btn{padding:8px 10px}
+  }
+</style>
+</head>
+<body>
+  <div class="container">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div>
+        <div class="title">Booking History</div>
+        <div class="muted">Past bookings and receipts</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Booking ID</th>
+            <th>Restaurant</th>
+            <th>Date / Time</th>
+            <th>Status</th>
+            <th>Amount</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for b in bookings %}
+            <tr>
+              <td><div class="tag">{{ b.booking_id }}</div></td>
+              <td>{{ b.restaurant.name }}</td>
+              <td>{{ b.date }} <br><span class="muted">{{ b.time }}</span></td>
+              <td><strong style="color:#d2ff1c">{{ b.status|capfirst }}</strong></td>
+              <td>₹{{ b.price }}</td>
+              <td>
+                {% if b.payment_status == b.PAYMENT_PAID %}
+                  <a class="btn btn-ghost" href="{% url 'payment_success' b.pk %}">View Receipt</a>
+                {% else %}
+                  <a class="btn btn-ghost" href="{% url 'booking_confirm' b.pk %}">View</a>
+                {% endif %}
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="6" style="padding:18px;color:#aaa">No booking history available.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</body>
+</html>

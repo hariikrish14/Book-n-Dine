@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Register - BookN Dine</title>
+
+    <!-- Poppins Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #0d0d0d;
+            min-height: 100vh;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 10px;
+        }
+
+        .container {
+            background: #1d1d1d;
+            width: 100%;
+            max-width: 380px;
+            padding: 28px;
+            border-radius: 12px;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.5);
+        }
+
+        h2 {
+            text-align: center;
+            color: #d2ff1c;
+            margin-bottom: 18px;
+            font-weight: 600;
+        }
+
+        .msg {
+            margin-bottom: 10px;
+            color: #f44336;
+            font-size: 14px;
+            text-align: center;
+            font-weight: 500;
+        }
+
+        label {
+            font-size: 14px;
+            color: #f6f6f6;
+            margin-bottom: 3px;
+            display: block;
+            font-weight: 500;
+        }
+
+        input {
+            width: 100%;
+            padding: 10px;
+            background: #0d0d0d;
+            border: 1px solid #d2ff1c;
+            color: #f6f6f6;
+            border-radius: 6px;
+            margin-bottom: 4px;
+            font-size: 14px;
+        }
+
+        button {
+            width: 100%;
+            background: #d2ff1c;
+            padding: 12px;
+            border: none;
+            font-size: 16px;
+            color: #0d0d0d;
+            font-weight: 600;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: 0.3s;
+            margin-top: 8px;
+        }
+
+        button:hover {
+            background: #c1f218;
+            transform: translateY(-2px);
+        }
+
+        .error-text {
+            font-size: 12px;
+            color: #ff5252;
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        p {
+            font-size: 14px;
+            text-align: center;
+            margin-top: 10px;
+            color: #cfcfcf;
+        }
+
+        p a {
+            color: #d2ff1c;
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        p a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>Create Customer Account</h2>
+
+        {% if messages %}
+            {% for msg in messages %}
+                <p class="msg">{{ msg }}</p>
+            {% endfor %}
+        {% endif %}
+
+        <form method="POST" id="customerForm">
+            {% csrf_token %}
+
+            <label>First Name</label>
+            <input type="text" name="firstname" id="firstname" required>
+            <span class="error-text" id="err_firstname"></span>
+
+            <label>Last Name</label>
+            <input type="text" name="lastname" id="lastname" required>
+            <span class="error-text" id="err_lastname"></span>
+
+            <label>Username</label>
+            <input type="text" name="username" id="username" required>
+            <span class="error-text" id="err_username"></span>
+
+            <label>Email</label>
+            <input type="email" name="email" id="email" required>
+            <span class="error-text" id="err_email"></span>
+
+            <label>Phone Number</label>
+            <input type="text" name="phone_number" id="phone" required>
+            <span class="error-text" id="err_phone"></span>
+
+            <label>Password</label>
+            <input type="password" name="password1" id="password1" required>
+            <span class="error-text" id="err_password1"></span>
+
+            <label>Confirm Password</label>
+            <input type="password" name="password2" id="password2" required>
+            <span class="error-text" id="err_password2"></span>
+
+            <button type="submit">Register</button>
+        </form>
+
+        <p>Already have an account? <a href="{% url 'login' %}">Login</a></p>
+    </div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const form = document.getElementById("customerForm");
+
+    const fields = {
+        firstname: { element: document.getElementById("firstname"), error: document.getElementById("err_firstname"), pattern: /^[A-Za-z]{2,}$/ },
+        lastname: { element: document.getElementById("lastname"), error: document.getElementById("err_lastname"), pattern: /^[A-Za-z]{2,}$/ },
+        username: { element: document.getElementById("username"), error: document.getElementById("err_username"), pattern: /^[A-Za-z0-9_]{4,15}$/ },
+        email: { element: document.getElementById("email"), error: document.getElementById("err_email"), pattern: /^[^\s@]+@[^\s@]+\.[^\s@]+$/ },
+        phone: { element: document.getElementById("phone"), error: document.getElementById("err_phone"), pattern: /^[0-9]{10}$/ }
+    };
+
+    function validateField(key) {
+        const field = fields[key];
+        if (!field.element.value.trim().match(field.pattern)) {
+            field.error.textContent =
+                key === "username" ? "4-15 characters (A-Z, 0-9, _)" :
+                key === "phone" ? "Enter 10 digit number" :
+                "Minimum 2 letters, only A-Z";
+            return false;
+        }
+        field.error.textContent = "";
+        return true;
+    }
+
+    Object.keys(fields).forEach(key => {
+        fields[key].element.addEventListener("input", () => validateField(key));
+    });
+
+    form.addEventListener("submit", function(e) {
+        let valid = true;
+
+        Object.keys(fields).forEach(key => {
+            if (!validateField(key)) valid = false;
+        });
+
+        const password1 = document.getElementById("password1");
+        const password2 = document.getElementById("password2");
+        const err_p1 = document.getElementById("err_password1");
+        const err_p2 = document.getElementById("err_password2");
+
+        if (password1.value.length < 6) {
+            err_p1.textContent = "Password must be at least 6 characters";
+            valid = false;
+        } else {
+            err_p1.textContent = "";
+        }
+
+        if (password1.value !== password2.value) {
+            err_p2.textContent = "Passwords do not match!";
+            valid = false;
+        } else {
+            err_p2.textContent = "";
+        }
+
+        if (!valid) e.preventDefault();
+    });
+});
+</script>
+
+</body>
+</html>

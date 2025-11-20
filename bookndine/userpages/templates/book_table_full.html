@@ -1,0 +1,371 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Book a Table — {{ restaurant.name }}</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+/* --- Reset & basics --- */
+*, *::before, *::after { box-sizing:border-box; }
+html, body { height:100%; margin:0; padding:0; background:#0d0d0d; color:#dcdcdc; font-family:'Poppins',sans-serif; }
+a { color:#d2ff1c; text-decoration:none; }
+.container { max-width:1100px; margin:28px auto; padding:18px; }
+
+/* --- Hero --- */
+.hero { width:100%; border-radius:12px; overflow:hidden; position:relative; margin-bottom:18px; height:220px; }
+.hero img { width:100%; height:100%; object-fit:cover; }
+.overlay { position:absolute; inset:0; background:linear-gradient(180deg,rgba(0,0,0,0.35),rgba(0,0,0,0.6)); display:flex; align-items:flex-end; padding:18px; }
+.title { font-size:24px; font-weight:700; color:#d2ff1c; }
+.sub { opacity:.85; margin-top:4px; font-size:14px; }
+
+/* --- Layout --- */
+.flex-container { display:flex; gap:20px; flex-wrap:wrap; }
+.left-column { flex:1; min-width:280px; }
+.right-column { flex:0 0 360px; min-width:280px; }
+@media(max-width:980px){ .right-column { flex:1; } }
+
+.card { background:#1d1d1d; padding:18px; border-radius:12px; border:1px solid rgba(255,255,255,0.03); }
+
+/* --- Table Grid --- */
+.floor-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-top:12px; }
+.table-card { background:#121212; padding:14px; border-radius:10px; text-align:center; cursor:pointer; border:2px solid transparent; transition:all .12s ease; position: relative; }
+.table-card.available { border-color:#d2ff1c; }
+.table-card.unavailable { opacity:.45; cursor:not-allowed; border-color:#333; }
+.table-card.selected { border-color:#d2ff1c; box-shadow:0 12px 24px rgba(210,255,28,0.2); transform:translateY(-4px); }
+.tno { font-weight:700; color:#dcdcdc; }
+.tcap { font-size:13px; color:#aaa; margin-top:6px; }
+.availability-msg { display: block; font-size: 11px; color: #ff3b3b; font-weight: 600; margin-top: 6px; text-align: center; }
+
+/* --- Form --- */
+label { display:block; font-weight:600; margin-bottom:6px; }
+input, select, textarea { width:100%; padding:8px 10px; border-radius:8px; border:1px solid #333; background:#111; color:#fff; font-size:13px; box-sizing:border-box; }
+textarea { resize: vertical; }
+.grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.btn { display:inline-block; padding:10px 14px; border-radius:10px; border:none; font-weight:700; cursor:pointer; text-align:center; }
+.btn-primary { background:#d2ff1c; color:#000; }
+.btn-ghost { background:transparent; border:1px solid #333; color:#dcdcdc; }
+.price { font-size:16px; font-weight:700; margin-top:6px; }
+.muted { font-size:13px; color:#aaa; margin-top:4px; }
+
+/* --- Legend --- */
+.legend { margin-top:12px; font-size:13px; color:#aaa; }
+.legend .dot { display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:6px; vertical-align:middle; }
+
+/* --- Right column floor plan image --- */
+.floor-image { width:100%; border-radius:12px; border:1px solid rgba(255,255,255,0.05); object-fit:cover; max-height:500px; }
+
+/* --- Toast notifications --- */
+.toast-container { position:fixed; top:20px; right:20px; z-index:9999; display:flex; flex-direction:column; gap:10px; }
+.toast { background:#222; color:#fff; padding:12px 18px; border-radius:8px; box-shadow:0 6px 18px rgba(0,0,0,0.3); opacity:0; transform:translateY(-20px); transition:all .3s ease; }
+.toast.show { opacity:1; transform:translateY(0); }
+.table-card .badge { position: absolute; top:6px; right:6px; background:#ff3b3b; color:#fff; font-size:10px; font-weight:700; padding:2px 6px; border-radius:6px; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  
+    <a href="{% url 'restaurant_detail' restaurant.id %}" 
+   style="
+       display: inline-block;
+       padding: 10px 18px;
+       background-color: #d2ff1c;
+       color: #0d0d0d;
+       font-weight: 600;
+       border-radius: 8px;
+       text-decoration: none;
+       box-shadow: 0 4px 12px rgba(210, 255, 28, 0.3);
+       transition: all 0.2s ease;
+   "
+   onmouseover="this.style.backgroundColor='#bff016'"
+   onmouseout="this.style.backgroundColor='#d2ff1c'"
+>
+  ← Back
+</a>
+  <!-- HERO -->
+  <div class="hero">
+    {% if restaurant.cover_image %}
+      <img src="{{ restaurant.cover_image.url }}" alt="{{ restaurant.name }}">
+    {% else %}
+      <img src="https://via.placeholder.com/1200x600?text={{ restaurant.name|urlencode }}" alt="cover">
+    {% endif %}
+    <div class="overlay">
+      <div>
+        <div class="title">{{ restaurant.name }}</div>
+        <div class="sub">{{ restaurant.address }}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="flex-container">
+
+    <!-- LEFT COLUMN -->
+    <div class="left-column">
+      <div class="card">
+        <h3 style="margin-top:0;color:#d2ff1c">Floor Plan</h3>
+        <div class="floor-grid" id="floorGrid">
+          {% for table in tables %}
+            <div class="table-card {% if table.status == 'available' %}available{% else %}unavailable{% endif %}"
+                data-table-id="{{ table.id }}"
+                data-table-number="{{ table.number }}"
+                data-table-name="{{ table.name }}"
+                data-table-seats="{{ table.seats }}"
+                data-available="{% if table.status == 'available' %}1{% else %}0{% endif %}">
+              <div class="tno">{{ table.name|default:"Table " }}</div>
+              <div class="tcap">{{ table.seats }} seats</div>
+              <span class="availability-msg" style="display:none;"></span>
+            </div>
+          {% empty %}
+            <div style="padding:12px;border-radius:8px;background:#121212;border:1px dashed #333">No tables found.</div>
+          {% endfor %}
+        </div>
+
+        <div class="legend">
+          <span><span class="dot" style="background:#d2ff1c"></span>Available</span>
+          <span style="margin-left:12px"><span class="dot" style="background:#d2ff1c"></span>Selected</span>
+          <span style="margin-left:12px"><span class="dot" style="background:#333"></span>Occupied/Reserved</span>
+        </div>
+      </div>
+
+      <!-- BOOKING FORM -->
+      <div class="card" style="margin-top:18px">
+        <h3 style="margin-top:0;color:#d2ff1c">Reserve Table</h3>
+
+        <form id="bookingForm" method="POST" action="{% url 'book_table' restaurant.id %}">
+          {% csrf_token %}
+          <input type="hidden" name="table" id="selected_table_input">
+
+          <div style="margin-bottom:12px">
+            <label>Selected Table</label>
+            <div id="selectedTableLabel" style="padding:10px;border-radius:8px;border:1px dashed #333">No table selected</div>
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <label for="date">Date</label>
+              <input type="date" id="date" name="date" required min="{{ today }}">
+            </div>
+            <div>
+              <label for="duration">Duration</label>
+              <select id="duration" name="duration" required>
+                {% for d in time_options %}
+                  <option value="{{ d }}">{{ d }} minutes</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+
+          <div style="margin-top:12px">
+            <label for="time">Time</label>
+            <input type="time" id="time" name="time" required min="10:00" max="22:00" step="900">
+          </div>
+
+          <div style="margin-top:12px">
+            <label for="guests">Guests</label>
+            <input type="number" id="guests" name="guests" min="1" max="50" value="1" required>
+          </div>
+
+          <hr style="border:none;border-top:1px solid #333;margin:14px 0">
+
+          <div>
+            <label for="name">Name</label>
+            <input type="text" id="name" name="name" value="{{ request.user.get_full_name|default:request.user.username }}">
+          </div>
+
+          <div class="grid-2" style="margin-top:10px">
+            <div>
+              <label for="email">Email</label>
+              <input type="email" id="email" name="email" value="{{ request.user.email }}">
+            </div>
+            <div>
+              <label for="phone">Phone</label>
+              <input type="tel" id="phone" name="phone" value="">
+            </div>
+          </div>
+
+          <div style="margin-top:12px">
+            <div class="price">Price: <span id="priceDisplay">₹0.00</span></div>
+            <div class="muted">Price calculated per 15 minutes per guest</div>
+          </div>
+
+          <div style="margin-top:14px;display:flex;gap:10px">
+            <button type="button" id="btnBack" class="btn btn-ghost">Back</button>
+            <button type="button" id="btnClear" class="btn btn-ghost">Clear</button>
+            <button type="submit" id="btnConfirm" class="btn btn-primary" disabled>Confirm Booking</button>
+          </div>
+
+          <div class="note">After confirming, you will be taken to the next page.</div>
+        </form>
+      </div>
+    </div>
+
+    <!-- RIGHT COLUMN -->
+    <aside class="right-column card">
+      <h3 style="margin-top:0;color:#d2ff1c">Restaurant Floor Plan</h3>
+      {% if restaurant.floor_plan %}
+        <img src="{{ restaurant.floor_plan.url }}" alt="Floor Plan" class="floor-image">
+      {% else %}
+        <div style="padding:20px;text-align:center;color:#aaa;border:1px dashed #333;border-radius:10px">
+          Floor plan not uploaded
+        </div>
+      {% endif %}
+    </aside>
+
+  </div>
+</div>
+
+<!-- Toast container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+(function(){
+  const pricePer15 = Number('{{ price_per_15|floatformat:"2" }}');
+  const floorGrid = document.getElementById('floorGrid');
+  const selectedInput = document.getElementById('selected_table_input');
+  const selectedLabel = document.getElementById('selectedTableLabel');
+  const durationEl = document.getElementById('duration');
+  const guestsEl = document.getElementById('guests');
+  const priceDisplay = document.getElementById('priceDisplay');
+  const dateEl = document.getElementById('date');
+  const timeEl = document.getElementById('time');
+  const btnConfirm = document.getElementById('btnConfirm');
+  const btnClear = document.getElementById('btnClear');
+  const btnBack = document.getElementById('btnBack');
+  const toastContainer = document.getElementById('toastContainer');
+  const restaurantId = '{{ restaurant.id }}';
+
+  let selectedTable = null;
+
+  function showToast(msg){
+    const toast = document.createElement('div');
+    toast.className = 'toast';
+    toast.textContent = msg;
+    toastContainer.appendChild(toast);
+    setTimeout(()=>toast.classList.add('show'), 10);
+    setTimeout(()=>{ toast.classList.remove('show'); setTimeout(()=>toast.remove(), 300); }, 3000);
+  }
+
+  function timeToMins(t){
+    const [hh, mm] = t.split(':').map(Number);
+    return hh*60 + mm;
+  }
+
+  function updatePriceUI(){
+    const duration = Number(durationEl.value || 0);
+    const guests = Number(guestsEl.value || 1);
+    const price = pricePer15 * (duration / 15) * guests;
+    priceDisplay.textContent = '₹' + price.toFixed(2);
+    btnConfirm.disabled = !(selectedTable && dateEl.value && timeEl.value && guests > 0);
+  }
+
+  // Update table availability from backend
+  function updateTableAvailability(){
+    if(!dateEl.value || !timeEl.value || !durationEl.value) return;
+
+    const date = dateEl.value;
+    const time = timeEl.value;
+    const duration = durationEl.value;
+
+    const timeMins = timeToMins(time);
+    if(timeMins < 600 || timeMins > 1320 - duration){
+      showToast("Please select a time between 10:00 and 22:00.");
+      return;
+    }
+
+    fetch(`/get-available-tables/?restaurant_id=${restaurantId}&date=${date}&time=${time}&duration=${duration}`)
+      .then(res=>res.json())
+      .then(data=>{
+        if(data.status==='ok'){
+          const availableMap={};
+          data.tables.forEach(t=>availableMap[t.table_id]=t);
+
+          document.querySelectorAll('.table-card').forEach(card=>{
+            const tableId = card.dataset.tableId;
+            const info = availableMap[tableId];
+            if(!info) return;
+
+            const msgEl = card.querySelector('.availability-msg');
+            let badge = card.querySelector('.badge');
+            if(badge) badge.remove();
+
+            if(info.available){
+              card.classList.remove('unavailable');
+              card.classList.add('available');
+              msgEl.style.display = 'none';
+              msgEl.textContent = '';
+            } else {
+              card.classList.remove('available');
+              card.classList.add('unavailable');
+              msgEl.style.display = 'block';
+              msgEl.textContent = info.next_time ? `Reserved - Next: ${info.next_time}` : 'Reserved today';
+              const b = document.createElement('div');
+              b.className='badge'; b.textContent='Unavailable';
+              card.appendChild(b);
+            }
+
+            // Deselect if table unavailable
+            if(selectedTable && selectedTable.dataset.tableId==tableId && !info.available){
+              selectedTable.classList.remove('selected');
+              selectedTable=null;
+              selectedInput.value='';
+              selectedLabel.textContent='No table selected';
+              const nextMsg = info.next_time ? `Next available: ${info.next_time}` : 'No slots today';
+              showToast(`Selected table is reserved. ${nextMsg}`);
+            }
+          });
+        }
+      }).catch(err=>console.error(err));
+  }
+
+  // Table click
+  floorGrid.addEventListener('click', e=>{
+    const card = e.target.closest('.table-card');
+    if(!card) return;
+
+    if(card.dataset.available!=='1'){
+      const msg = card.querySelector('.availability-msg')?.textContent || 'Unavailable';
+      showToast(msg);
+      return;
+    }
+
+    document.querySelectorAll('.table-card.selected').forEach(c=>c.classList.remove('selected'));
+    selectedTable = card;
+    card.classList.add('selected');
+    selectedInput.value = card.dataset.tableId;
+    selectedLabel.textContent = `${card.dataset.tableName} — ${card.dataset.tableSeats} seats`;
+    updatePriceUI();
+  });
+
+  [dateEl,timeEl,durationEl,guestsEl].forEach(el=>el.addEventListener('change', ()=>{
+    updateTableAvailability();
+    updatePriceUI();
+    setTimeout(()=>{
+      const availableCount = document.querySelectorAll('.table-card.available').length;
+      const totalCount = document.querySelectorAll('.table-card').length;
+      if(availableCount>0) showToast(`${availableCount} out of ${totalCount} tables available`);
+      else showToast("No tables available for selected date/time.");
+    },500);
+  }));
+
+  btnClear.addEventListener('click', ()=>{
+    document.querySelectorAll('.table-card.selected').forEach(c=>c.classList.remove('selected'));
+    selectedTable=null;
+    selectedInput.value='';
+    selectedLabel.textContent='No table selected';
+    dateEl.value=''; durationEl.selectedIndex=0; timeEl.value=''; guestsEl.value=1;
+    document.getElementById('name').value='{{ request.user.get_full_name|default:request.user.username }}';
+    document.getElementById('email').value='{{ request.user.email }}';
+    updatePriceUI();
+  });
+
+  btnBack.addEventListener('click', ()=>window.history.back());
+  updatePriceUI();
+})();
+</script>
+
+</body>
+</html>

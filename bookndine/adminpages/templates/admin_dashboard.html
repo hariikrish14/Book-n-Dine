@@ -1,0 +1,207 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Admin Dashboard | Book-n-Dine</title>
+
+  <!-- Poppins -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg-900: #0d0d0d;
+      --bg-800: #1d1d1d;
+      --muted-text: #f6f6f6;
+      --accent: #d2ff1c;
+      --glass: rgba(255,255,255,0.02);
+      --card-radius: 14px;
+      --sidebar-w: clamp(220px, 18vw, 300px);
+      --gap: clamp(12px, 1.6vw, 22px);
+    }
+
+    *{ box-sizing: border-box; }
+    html,body{ height:100%; }
+    body{
+      margin:0;
+      min-height:100vh;
+      background: linear-gradient(180deg,var(--bg-900) 0%, #060606 100%);
+      color: var(--muted-text);
+      font-family: 'Poppins', sans-serif;
+      display:flex;
+      overflow:hidden;
+    }
+
+    .app { display:flex; width:100%; gap:var(--gap); align-items:stretch; padding:calc(var(--gap)*0.9); }
+
+    /* Sidebar */
+    .sidebar{
+      width: var(--sidebar-w);
+      min-width:180px;
+      background: linear-gradient(180deg, rgba(29,29,29,0.95), var(--bg-800));
+      border-radius:12px;
+      padding:20px;
+      display:flex;
+      flex-direction:column;
+      gap:14px;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.65);
+      border:1px solid rgba(210,255,28,0.06);
+      position: relative;
+      z-index:40;
+    }
+
+    .brand{ display:flex; gap:12px; align-items:center; margin-bottom:4px; }
+    .logo{
+      width:48px; height:48px; border-radius:10px; display:grid; place-items:center;
+      font-weight:700; font-size:18px; color: var(--bg-900);
+      background: linear-gradient(135deg,var(--accent), rgba(210,255,28,0.65));
+      box-shadow: 0 6px 20px rgba(210,255,28,0.08);
+    }
+    .brand .title .name { color:var(--accent); font-weight:700; font-size:1rem; }
+    .brand .title .role { color: rgba(246,246,246,0.75); font-size:12px; }
+
+    nav.menu{ display:flex; flex-direction:column; gap:8px; margin-top:6px; }
+    nav.menu a{
+      display:flex; align-items:center; gap:10px;
+      padding:10px; border-radius:10px;
+      color: var(--muted-text); text-decoration:none; font-weight:500;
+      transition: all .18s ease; border:1px solid transparent;
+    }
+    nav.menu a:hover{ transform: translateY(-3px); background: rgba(210,255,28,0.06); border-color: rgba(210,255,28,0.08); color: var(--accent); }
+    nav.menu a.active{ background: linear-gradient(90deg, rgba(210,255,28,0.08), rgba(210,255,28,0.03)); border-color: rgba(210,255,28,0.10); color: var(--accent); box-shadow: inset 0 6px 12px rgba(210,255,28,0.03); }
+
+    .sidebar-footer{ margin-top:auto; font-size:12px; color: rgba(246,246,246,0.6); }
+
+    /* overlay */
+    .overlay{ display:none; position:fixed; inset:0; background: rgba(0,0,0,0.45); z-index:30; opacity:0; transition: opacity .25s ease; }
+    .overlay.show{ display:block; opacity:1; }
+
+    /* Main area */
+    .main{ flex:1; padding:20px; overflow:auto; display:flex; flex-direction:column; gap:var(--gap); }
+    .topbar{ display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    .hamburger{ display:none; background: var(--bg-800); border-radius:10px; width:44px; height:44px; display:grid; place-items:center; cursor:pointer; border:1px solid rgba(255,255,255,0.03); box-shadow:0 6px 18px rgba(0,0,0,0.5); color:var(--muted-text); font-size:20px; }
+    .page-title{ color: var(--accent); font-weight:600; font-size:20px; }
+
+    /* panels */
+    .panel-row{ display:grid; grid-template-columns: repeat(2, 1fr); gap:18px; align-items:stretch; }
+    .panel{ background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border-radius: var(--card-radius); padding:18px; border:1px solid rgba(255,255,255,0.02); box-shadow: 0 12px 30px rgba(0,0,0,0.55); }
+    .panel h4{ margin:0; color:var(--accent); font-weight:600; }
+    .panel p{ margin:8px 0 0; color: rgba(246,246,246,0.78); }
+
+    .stats-grid{ display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:18px; }
+    .stat{ background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border-radius:12px; padding:18px; text-align:center; border:1px solid rgba(255,255,255,0.02); transition: transform .18s ease; }
+    .stat:hover{ transform: translateY(-6px); box-shadow: 0 16px 40px rgba(0,0,0,0.6); }
+    .stat .label{ color: rgba(246,246,246,0.8); font-weight:600; margin-bottom:6px; }
+    .stat .value{ color: var(--accent); font-weight:700; font-size:1.8rem; }
+
+    table{ width:100%; border-collapse:collapse; margin-top:12px; border-radius:12px; overflow:hidden; }
+    th, td{ padding:12px; text-align:left; border-bottom:1px solid rgba(255,255,255,0.08); }
+    th{ background: rgba(210,255,28,0.2); color:var(--accent); }
+    td a{ text-decoration:none; padding:6px 12px; border-radius:8px; margin-right:6px; font-weight:600; }
+    .btn-approve{ background: #28a745; color:#fff; }
+    .btn-reject{ background: #dc3545; color:#fff; }
+
+    @media (max-width:980px){ .panel-row{ grid-template-columns:1fr; } .sidebar{ position:fixed; left:-120%; top:12px; bottom:12px; width:min(76%,320px); transition:left .28s ease; z-index:50; } .sidebar.open{ left:12px; } .hamburger{ display:block; } .app{ padding:8px; } .overlay{ display:block; opacity:0; } }
+    @media (max-width:520px){ .stats-grid{ grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <div class="app">
+
+    <div id="overlay" class="overlay" onclick="toggleSidebar(false)"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="sidebar">
+      <div class="brand">
+        <div class="logo">BD</div>
+        <div class="title">
+          <div class="name">Book-n-Dine</div>
+          <div class="role">Admin</div>
+        </div>
+      </div>
+      <nav class="menu">
+        <a href="{% url 'admin_dashboard' %}"class="active">Dashboard</a>
+        <a href="{% url 'admin_users' %}">Users</a>
+        <a href="{% url 'admin_restaurants' %}">Restaurants</a>
+        <a href="{% url 'admin_reservations' %}">Reservations</a>
+        <a href="{% url 'admin_inbox' %}">Messages</a>
+        <a href="{% url 'user_logout' %}">Logout</a>
+      </nav>
+      <div class="sidebar-footer">v1.0 • Book-n-Dine</div>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <button class="hamburger" onclick="toggleSidebar(true)">☰</button>
+        <div class="page-title">Welcome back, {{ request.user.username }}</div>
+      </div>
+
+      <!-- Stats -->
+      <section class="stats-grid">
+        <div class="stat">
+          <div class="label">Total Users</div>
+          <div class="value">{{ total_users }}</div>
+        </div>
+        <div class="stat">
+          <div class="label">Restaurant Owners</div>
+          <div class="value">{{ total_owners }}</div>
+        </div>
+        <div class="stat">
+          <div class="label">Pending Approvals</div>
+          <div class="value">{{ pending_owners|length }}</div>
+        </div>
+      </section>
+
+      <!-- Pending Approvals Table -->
+      <section class="panel" style="margin-top:18px;">
+        <h4>Pending Restaurant Owners</h4>
+        {% if pending_owners %}
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Username</th>
+              <th>Email</th>
+              <th>Phone</th>
+              <th>License Number</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for owner in pending_owners %}
+            <tr>
+              <td>{{ forloop.counter }}</td>
+              <td>{{ owner.username }}</td>
+              <td>{{ owner.email }}</td>
+              <td>{{ owner.phone_number }}</td>
+              <td>{{ owner.licence_num}}</td>
+              <td>
+                <a href="{% url 'approve_owner' owner.id %}" class="btn-approve">Approve</a>
+                <a href="{% url 'reject_owner' owner.id %}" class="btn-reject">Reject</a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <p style="margin-top:12px;color:rgba(246,246,246,0.6);">No pending restaurant owners for approval.</p>
+        {% endif %}
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('overlay');
+    function toggleSidebar(open){
+      if(open===true){ sidebar.classList.add('open'); overlay.classList.add('show'); }
+      else if(open===false){ sidebar.classList.remove('open'); overlay.classList.remove('show'); }
+      else{ sidebar.classList.toggle('open'); overlay.classList.toggle('show'); }
+    }
+    overlay?.addEventListener('click',()=>toggleSidebar(false));
+    window.addEventListener('resize',()=>{ if(window.innerWidth>980){ sidebar.classList.remove('open'); overlay.classList.remove('show'); } });
+  </script>
+</body>
+</html>

@@ -1,0 +1,103 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Payment Success — {{ booking.restaurant.name }}</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+  *,*::before,*::after{box-sizing:border-box}
+  html,body{height:100%;margin:0;background:#0d0d0d;color:#dcdcdc;font-family:'Poppins',sans-serif}
+  .container{max-width:900px;margin:20px auto;padding:14px}
+  .card{background:#1d1d1d;padding:16px;border-radius:12px;border:1px solid rgba(255,255,255,0.03)}
+  .title{color:#d2ff1c;font-weight:700;font-size:20px;text-align:center}
+  .muted{color:#aaa;font-size:13px;text-align:center}
+  .flex{display:flex;gap:18px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:12px}
+  .qr{max-width:180px;border-radius:8px;border:1px solid rgba(255,255,255,0.03);background:#fff;padding:8px}
+  .btn{display:inline-block;padding:10px 14px;border-radius:10px;border:none;font-weight:700;cursor:pointer;text-align:center}
+  .btn-primary{background:#d2ff1c;color:#000}
+  .btn-ghost{background:transparent;border:1px solid #333;color:#dcdcdc}
+  .receipt{background:#0c0c0c;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.02);margin-top:12px}
+  .receipt-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px dashed #222}
+  @media(max-width:480px){
+    .container{padding:10px}
+    .title{font-size:18px}
+    .flex{flex-direction:column;align-items:center}
+    .qr{max-width:140px}
+    .btn{padding:9px 12px}
+    .receipt-row{flex-direction:column;align-items:flex-start;gap:6px}
+  }
+
+  /* Print styles — make receipt clean */
+  @media print{
+    html,body{background:#fff;color:#000}
+    .card, .receipt{background:transparent;border:none;box-shadow:none}
+    .btn, .btn-ghost { display: none !important; }
+    .muted { color:#333 !important; }
+    .title { color:#000 !important; }
+  }
+</style>
+</head>
+<body>
+  <div class="container">
+    <div class="card" style="text-align:center">
+      <div class="title">Payment Completed</div>
+      <div class="muted" style="margin-top:8px">Thank you — your booking is confirmed.</div>
+
+      <div class="flex">
+        <div style="text-align:left;min-width:180px">
+          <div class="small" style="color:#aaa">Booking</div>
+          <div style="font-weight:700">{{ booking.booking_id }}</div>
+          <div class="small" style="margin-top:6px">Date • {{ booking.date }} at {{ booking.time }}</div>
+          <div class="small" style="margin-top:6px">Table • {{ booking.table.name }}</div>
+        </div>
+
+        <div style="text-align:left;min-width:160px">
+          <div class="small" style="color:#aaa">Payment ID</div>
+          <div style="font-weight:700">{{ payment.razorpay_payment_id }}</div>
+          <div class="small" style="margin-top:6px">Amount • ₹{{ booking.price }}</div>
+        </div>
+
+        {% if payment.qr_code %}
+        <div style="text-align:center">
+          <div class="small" style="color:#aaa;margin-bottom:8px">QR Code</div>
+          <img src="{{ payment.qr_code.url }}" alt="QR" class="qr">
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="receipt" id="receiptArea" role="region" aria-label="Printable receipt">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div style="font-weight:700">{{ booking.restaurant.name }}</div>
+            <div class="muted" style="margin-top:4px">{{ booking.restaurant.address }}</div>
+          </div>
+          <div style="text-align:right">
+            <div class="small">Booked by</div>
+            <div style="font-weight:700">{{ booking.name }}</div>
+            <div class="small" style="margin-top:4px">{{ booking.email }}</div>
+          </div>
+        </div>
+
+        <div style="margin-top:12px">
+          <div class="receipt-row"><div>Booking ID</div><div>{{ booking.booking_id }}</div></div>
+          <div class="receipt-row"><div>Date & Time</div><div>{{ booking.date }} • {{ booking.time }}</div></div>
+          <div class="receipt-row"><div>Table</div><div>{{ booking.table.name }} ({{ booking.table.seats }} seats)</div></div>
+          <div class="receipt-row"><div>Duration</div><div>{{ booking.duration }} minutes</div></div>
+          <div class="receipt-row"><div>Guests</div><div>{{ booking.guests }}</div></div>
+          <div class="receipt-row"><div>Total Paid</div><div>₹{{ booking.price }}</div></div>
+          <div style="padding-top:10px;color:#aaa;font-size:13px">This is your booking receipt. Please present the QR code (if provided) at arrival.</div>
+        </div>
+      </div>
+
+      <div style="margin-top:14px;display:flex;justify-content:center;gap:10px;flex-wrap:wrap">
+        <a class="btn btn-ghost" href="{% url 'my_bookings' %}">My Bookings</a>
+        <button class="btn btn-primary" onclick="window.print()">Print Receipt</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

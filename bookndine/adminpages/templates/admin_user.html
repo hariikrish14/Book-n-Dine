@@ -1,0 +1,342 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Admin Users | Book-n-Dine</title>
+
+  <!-- Poppins -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg-900: #0d0d0d;
+      --bg-800: #1d1d1d;
+      --muted-text: #f6f6f6;
+      --accent: #d2ff1c;
+      --glass: rgba(255,255,255,0.02);
+      --card-radius: 14px;
+      --sidebar-w: clamp(220px, 18vw, 300px);
+      --gap: clamp(12px, 1.6vw, 22px);
+      --danger: #dc3545;
+      --success: #28a745;
+    }
+
+    *{ box-sizing: border-box; }
+    html,body{ height:100%; }
+    body{
+      margin:0;
+      min-height:100vh;
+      background: linear-gradient(180deg,var(--bg-900) 0%, #060606 100%);
+      color: var(--muted-text);
+      font-family: 'Poppins', sans-serif;
+      display:flex;
+      overflow:hidden;
+    }
+
+    .app { display:flex; width:100%; gap:var(--gap); align-items:stretch; padding:calc(var(--gap)*0.9); }
+
+    /* Sidebar (same as your main template) */
+    .sidebar{
+      width: var(--sidebar-w);
+      min-width:180px;
+      background: linear-gradient(180deg, rgba(29,29,29,0.95), var(--bg-800));
+      border-radius:12px;
+      padding:20px;
+      display:flex;
+      flex-direction:column;
+      gap:14px;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.65);
+      border:1px solid rgba(210,255,28,0.06);
+      position: relative;
+      z-index:40;
+    }
+
+    .brand{ display:flex; gap:12px; align-items:center; margin-bottom:4px; }
+    .logo{
+      width:48px; height:48px; border-radius:10px; display:grid; place-items:center;
+      font-weight:700; font-size:18px; color: var(--bg-900);
+      background: linear-gradient(135deg,var(--accent), rgba(210,255,28,0.65));
+      box-shadow: 0 6px 20px rgba(210,255,28,0.08);
+    }
+    .brand .title .name { color:var(--accent); font-weight:700; font-size:1rem; }
+    .brand .title .role { color: rgba(246,246,246,0.75); font-size:12px; }
+
+    nav.menu{ display:flex; flex-direction:column; gap:8px; margin-top:6px; }
+    nav.menu a{
+      display:flex; align-items:center; gap:10px;
+      padding:10px; border-radius:10px;
+      color: var(--muted-text); text-decoration:none; font-weight:500;
+      transition: all .18s ease; border:1px solid transparent;
+    }
+    nav.menu a:hover{ transform: translateY(-3px); background: rgba(210,255,28,0.06); border-color: rgba(210,255,28,0.08); color: var(--accent); }
+    nav.menu a.active{ background: linear-gradient(90deg, rgba(210,255,28,0.08), rgba(210,255,28,0.03)); border-color: rgba(210,255,28,0.10); color: var(--accent); box-shadow: inset 0 6px 12px rgba(210,255,28,0.03); }
+
+    .sidebar-footer{ margin-top:auto; font-size:12px; color: rgba(246,246,246,0.6); }
+
+    .overlay{ display:none; position:fixed; inset:0; background: rgba(0,0,0,0.45); z-index:30; opacity:0; transition: opacity .25s ease; }
+    .overlay.show{ display:block; opacity:1; }
+
+    .main{ flex:1; padding:20px; overflow:auto; display:flex; flex-direction:column; gap:var(--gap); }
+    .topbar{ display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    .hamburger{ display:none; background: var(--bg-800); border-radius:10px; width:44px; height:44px; display:grid; place-items:center; cursor:pointer; border:1px solid rgba(255,255,255,0.03); box-shadow:0 6px 18px rgba(0,0,0,0.5); color:var(--muted-text); font-size:20px; }
+    .page-title{ color: var(--accent); font-weight:600; font-size:20px; }
+
+    table{ width:100%; border-collapse:collapse; margin-top:12px; border-radius:12px; overflow:hidden; }
+    th, td{ padding:12px; text-align:left; border-bottom:1px solid rgba(255,255,255,0.08); vertical-align:middle; }
+    th{ background: rgba(210,255,28,0.2); color:var(--accent); }
+    td a, button.inline-btn{ text-decoration:none; padding:8px 10px; border-radius:8px; margin-right:6px; font-weight:600; border:none; cursor:pointer; }
+    .btn-activate{ background: var(--success); color:#000; }
+    .btn-suspend{ background: #ffb300; color:#000; }
+    .btn-delete{ background: var(--danger); color:#fff; }
+    .btn-view{ background:#007bff;color:#fff; }
+    .btn-chat{ background: linear-gradient(90deg,var(--accent),#bff016); color:#000; }
+
+    .meta-small{ font-size:12px; color:#cfcfcf; }
+
+    @media (max-width:980px){
+      .sidebar{ position:fixed; left:-120%; top:12px; bottom:12px; width:min(76%,320px); transition:left .28s ease; z-index:50; }
+      .sidebar.open{ left:12px; }
+      .hamburger{ display:block; }
+      .app{ padding:8px; }
+      .overlay{ display:block; opacity:0; }
+      table{ font-size:13px; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div id="overlay" class="overlay" onclick="toggleSidebar(false)"></div>
+
+  <!-- Sidebar -->
+  <aside id="sidebar" class="sidebar">
+    <div class="brand">
+      <div class="logo">BD</div>
+      <div class="title">
+        <div class="name">Book-n-Dine</div>
+        <div class="role">Admin</div>
+      </div>
+    </div>
+    <nav class="menu">
+      <a href="{% url 'admin_dashboard' %}">Dashboard</a>
+      <a href="{% url 'admin_users' %}"class="active">Users</a>
+      <a href="{% url 'admin_restaurants' %}">Restaurants</a>
+      <a href="{% url 'admin_reservations' %}">Reservations</a>
+      <a href="{% url 'admin_inbox' %}" >Messages</a>
+      <a href="{% url 'user_logout' %}">Logout</a>
+    </nav>
+    <div class="sidebar-footer">v1.0 • Book-n-Dine</div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main">
+    <div class="topbar">
+      <button class="hamburger" onclick="toggleSidebar(true)">☰</button>
+      <div>
+        <div class="page-title">All Users</div>
+        <div class="meta-small">Manage registered users and owners</div>
+      </div>
+      <div class="meta-small">Server: {{ now|default:"-" }}</div>
+    </div>
+
+    <section class="panel">
+      <h4 style="margin:0;color:var(--accent)">Registered Users</h4>
+      {% if users %}
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Username</th>
+            <th>Email</th>
+            <th>Phone</th>
+            <th>Role</th>
+            <th>Status</th>
+            <th>Date joined</th>
+            <th>Last login</th>
+            <th>Restaurants</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for user in users %}
+          <tr>
+            <td>{{ forloop.counter }}</td>
+            <td>
+              <div style="font-weight:700">{{ user.username }}</div>
+              <div class="meta-small">{{ user.get_full_name|default:"—" }}</div>
+            </td>
+            <td>{{ user.email|default:"-" }}</td>
+            <td>{{ user.phone_number|default:"-" }}</td>
+            <td>{{ user.role|default:"customer"|title }}</td>
+            <td>
+              {% if user.is_active %}
+                <span style="color:var(--success);font-weight:700">Active</span>
+              {% else %}
+                <span style="color:var(--danger);font-weight:700">Suspended</span>
+              {% endif %}
+            </td>
+            <td>{{ user.date_joined|date:"Y-m-d H:i" }}</td>
+            <td>{{ user.last_login|default:"-" }}</td>
+            <td>
+              {% if user.role == 'restaurant_owner' %}
+                {% for r in user.restaurants.all %}
+                  <div class="meta-small">{{ r.name }}</div>
+                {% empty %}
+                  <div class="meta-small">None</div>
+                {% endfor %}
+              {% else %}
+                <div class="meta-small">—</div>
+              {% endif %}
+            </td>
+            <td>
+              {% if user.is_active %}
+                <a href="{% url 'suspend_user' user.id %}" class="inline-btn btn-suspend">Suspend</a>
+              {% else %}
+                <a href="{% url 'activate_user' user.id %}" class="inline-btn btn-activate">Activate</a>
+              {% endif %}
+              <a href="{% url 'delete_user' user.id %}" class="inline-btn btn-delete" onclick="return confirm('Delete user permanently?')">Delete</a>
+              <a href="#" class="inline-btn btn-view" onclick="viewUser('{{ user.id }}')">View</a>
+
+              {% if user.role == 'restaurant_owner' %}
+                <button class="inline-btn btn-chat" data-owner-id="{{ user.id }}" data-owner-username="{{ user.username }}" onclick="openChatModal(this)">Message</button>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+        <p style="margin-top:12px;color:rgba(246,246,246,0.6);">No registered users found.</p>
+      {% endif %}
+    </section>
+  </main>
+</div>
+
+<!-- Chat modal (admin → owner) -->
+<div id="chatModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);align-items:center;justify-content:center;z-index:300;">
+  <div style="width:820px;max-width:96%;height:70vh;background:#121212;border-radius:12px;padding:12px;display:flex;flex-direction:column;">
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px;border-bottom:1px solid rgba(255,255,255,0.03);">
+      <div>
+        <strong id="chatTitle">Chat</strong>
+        <div class="meta-small" id="chatSub">Admin ↔ Owner</div>
+      </div>
+      <div>
+        <button style="background:transparent;color:#fff;border:1px solid rgba(255,255,255,0.06);padding:6px 10px;border-radius:8px;cursor:pointer" onclick="closeChatModal()">Close</button>
+      </div>
+    </div>
+
+    <div id="chatBody" style="flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px;background:transparent"></div>
+
+    <div style="display:flex;gap:8px;padding-top:8px;">
+      <input id="chatInput" style="flex:1;padding:10px;border-radius:8px;background:#0d0d0d;border:1px solid #222;color:#fff" placeholder="Type your message..." />
+      <button id="sendBtn" style="background:var(--success);color:#000;padding:10px 14px;border-radius:8px;border:none;cursor:pointer">Send</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Sidebar toggle
+  const sidebar = document.getElementById('sidebar');
+  const overlay = document.getElementById('overlay');
+  function toggleSidebar(open){
+    if(open===true){ sidebar.classList.add('open'); overlay.classList.add('show'); }
+    else if(open===false){ sidebar.classList.remove('open'); overlay.classList.remove('show'); }
+    else{ sidebar.classList.toggle('open'); overlay.classList.toggle('show'); }
+  }
+  overlay?.addEventListener('click',()=>toggleSidebar(false));
+  window.addEventListener('resize',()=>{ if(window.innerWidth>980){ sidebar.classList.remove('open'); overlay.classList.remove('show'); } });
+
+  // Chat logic
+  function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+      const cookies = document.cookie.split(';');
+      for (let i = 0; i < cookies.length; i++) {
+        const cookie = cookies[i].trim();
+        if (cookie.substring(0, name.length + 1) === (name + '=')) {
+          cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+          break;
+        }
+      }
+    }
+    return cookieValue;
+  }
+  const csrftoken = getCookie('csrftoken');
+
+  let currentOwnerId = null;
+  let chatPoll = null;
+
+  function openChatModal(btn){
+    const ownerId = btn.dataset.ownerId;
+    const ownerName = btn.dataset.ownerUsername;
+    if(!ownerId) return;
+    currentOwnerId = ownerId;
+    document.getElementById('chatTitle').textContent = "Chat with " + ownerName;
+    document.getElementById('chatBody').innerHTML = '<div class="meta-small">Loading…</div>';
+    document.getElementById('chatModal').style.display = 'flex';
+    loadChatHistory(ownerId);
+    if(chatPoll) clearInterval(chatPoll);
+    chatPoll = setInterval(()=> loadChatHistory(ownerId), 3000);
+  }
+
+  function closeChatModal(){
+    document.getElementById('chatModal').style.display = 'none';
+    currentOwnerId = null;
+    if(chatPoll) clearInterval(chatPoll);
+  }
+
+  async function loadChatHistory(ownerId){
+    try{
+      const url = "{% url 'admin_app:admin_chat_history' 0 %}".replace('/0/','/' + ownerId + '/');
+      const resp = await fetch(url, { credentials:'same-origin', headers:{ 'X-CSRFToken': csrftoken }});
+      if(!resp.ok) throw new Error('Fetch failed');
+      const data = await resp.json();
+      const body = document.getElementById('chatBody');
+      body.innerHTML = '';
+      data.messages.forEach(m=>{
+        const div = document.createElement('div');
+        div.style.maxWidth='70%';
+        div.style.padding='10px';
+        div.style.borderRadius='10px';
+        const isMe = m.sender === '{{ request.user.username }}';
+        div.style.alignSelf = isMe ? 'flex-end' : 'flex-start';
+        if(isMe){ div.style.background = 'linear-gradient(90deg,#d2ff1c,#bff016)'; div.style.color='#000'; }
+        else { div.style.background = '#1b1b1b'; div.style.color='#fff'; div.style.border='1px solid rgba(255,255,255,0.03)'; }
+        div.innerHTML = `<div style="font-size:12px;opacity:0.85">${m.sender} • ${new Date(m.created_at).toLocaleString()}</div><div style="margin-top:6px">${escapeHtml(m.text)}</div>`;
+        body.appendChild(div);
+      });
+      body.scrollTop = body.scrollHeight;
+    }catch(e){ console.error(e); }
+  }
+
+  document.getElementById('sendBtn').addEventListener('click', async ()=>{
+    const text = document.getElementById('chatInput').value.trim();
+    if(!text || !currentOwnerId) return;
+    const form = new FormData();
+    form.append('text', text);
+    try{
+      const url = "{% url 'admin_app:send_message_to_owner' 0 %}".replace('/0/','/' + currentOwnerId + '/');
+      const resp = await fetch(url, {
+        method:'POST',
+        credentials:'same-origin',
+        headers: {'X-CSRFToken': csrftoken },
+        body: form
+      });
+      const data = await resp.json();
+      if(data.ok){
+        document.getElementById('chatInput').value = '';
+        await loadChatHistory(currentOwnerId);
+      }
+    }catch(e){ console.error(e); }
+  });
+
+  function escapeHtml(s){ if(!s) return ''; return s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'); }
+
+  // small view placeholder
+  function viewUser(id){
+    window.location.href = "{% url 'admin_app:view_user' 0 %}".replace('/0/','/'+id+'/');
+  }
+</script>
+</body>
+</html>

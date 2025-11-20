@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Restaurant Owners | Book-n-Dine</title>
+
+  <!-- Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Bootstrap -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-900: #0d0d0d;
+      --bg-800: #1a1a1a;
+      --accent: #d2ff1c;
+      --accent-hover: #c9f713;
+      --text-light: #f6f6f6;
+      --text-muted: #bbb;
+    }
+
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: var(--bg-900);
+      color: var(--text-light);
+      margin: 0;
+      overflow-x: hidden;
+    }
+
+    /* ------------------------------ HERO ------------------------------ */
+    .hero {
+      padding: 100px 20px;
+      text-align: center;
+      background: linear-gradient(135deg, var(--bg-900), #1a1a1a);
+    }
+    .hero h1 {
+      font-size: clamp(32px, 5vw, 52px);
+      font-weight: 700;
+      color: var(--accent);
+    }
+    .hero p {
+      max-width: 650px;
+      margin: 20px auto 40px;
+      font-size: clamp(16px, 2vw, 20px);
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+    .hero .btn-cta {
+      background: var(--accent);
+      color: var(--bg-900);
+      padding: 14px 35px;
+      border-radius: 12px;
+      font-weight: 600;
+      text-decoration: none;
+      display: inline-block;
+      transition: 0.3s ease;
+    }
+    .hero .btn-cta:hover {
+      background: var(--accent-hover);
+      transform: translateY(-3px);
+      box-shadow: 0 6px 20px rgba(210,255,28,0.3);
+    }
+    .hero-img {
+      width: 420px;
+      max-width: 95%;
+      margin-top: 45px;
+      animation: float 6s infinite ease-in-out;
+    }
+    @keyframes float {
+      0% { transform: translateY(0px); }
+      50% { transform: translateY(-12px); }
+      100% { transform: translateY(0px); }
+    }
+
+    /* ------------------------------ FEATURES ------------------------------ */
+    .features {
+      padding: 80px 20px;
+      background: var(--bg-800);
+    }
+    .features h2 {
+      text-align: center;
+      font-size: clamp(28px,4vw,38px);
+      font-weight: 600;
+      color: var(--accent);
+      margin-bottom: 60px;
+    }
+    .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px,1fr));
+      gap: 35px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    .feature-item {
+      background: #111;
+      border: 1px solid #333;
+      padding: 35px 25px;
+      text-align: center;
+      border-radius: 14px;
+      transition: 0.3s ease;
+    }
+    .feature-item:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 8px 22px rgba(0,0,0,0.35);
+    }
+    .feature-item img {
+      width: 85px;
+      height: 85px;
+      margin-bottom: 18px;
+    }
+    .feature-item h3 {
+      font-size: 22px;
+      font-weight: 600;
+      color: var(--accent);
+      margin-bottom: 12px;
+    }
+    .feature-item p {
+      color: var(--text-muted);
+      font-size: 15px;
+    }
+
+    /* ------------------------------ CTA ------------------------------ */
+    .cta {
+      padding: 100px 20px;
+      text-align: center;
+      background: var(--bg-900);
+    }
+    .cta h2 {
+      font-size: clamp(28px,4vw,38px);
+      color: var(--accent);
+      margin-bottom: 20px;
+    }
+    .cta p {
+      color: var(--text-muted);
+      font-size: clamp(16px,2.5vw,18px);
+      margin-bottom: 35px;
+    }
+
+    /* ------------------------------ MOBILE OPTIMISATION ------------------------------ */
+    @media (max-width: 768px) {
+      .hero {
+        padding-top: 70px;
+      }
+      .hero-img {
+        width: 260px;   /* smaller image on mobile */
+      }
+      .feature-item {
+        padding: 28px 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- HERO -->
+  <section class="hero">
+    <h1>Grow Your Restaurant Business</h1>
+    <p>Join <strong>Book-n-Dine</strong> and manage reservations effortlessly. Increase bookings, engage customers, and optimise your operations.</p>
+    <a href="{% url 'owner_register' %}" class="btn-cta">Get Started</a>
+
+    <!-- Illustration -->
+    <img class="hero-img" src="https://cdn-icons-png.flaticon.com/512/3246/3246563.png" alt="Restaurant management">
+  </section>
+
+  <!-- FEATURES -->
+  <section class="features">
+    <h2>Why Choose Book-n-Dine?</h2>
+
+    <div class="feature-grid">
+      <div class="feature-item">
+        <img src="https://cdn-icons-png.flaticon.com/512/3534/3534061.png" alt="Reservations">
+        <h3>Easy Reservations</h3>
+        <p>Handle bookings online with an intuitive owner dashboard. No more manual tracking.</p>
+      </div>
+
+      <div class="feature-item">
+        <img src="https://cdn-icons-png.flaticon.com/512/4294/4294550.png" alt="Analytics">
+        <h3>Analytics & Insights</h3>
+        <p>Understand customer behaviour, peak hours, and revenue with powerful analytics.</p>
+      </div>
+
+      <div class="feature-item">
+        <img src="https://cdn-icons-png.flaticon.com/512/2655/2655030.png" alt="Engagement">
+        <h3>Customer Engagement</h3>
+        <p>Boost loyalty with reviews, messaging, and personalised offers.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="cta">
+    <h2>Ready to Transform Your Restaurant?</h2>
+    <p>Sign up today and take control of your bookings like a pro.</p>
+    <a href="{% url 'owner_register' %}" class="btn-cta">Sign Up for Free</a>
+  </section>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

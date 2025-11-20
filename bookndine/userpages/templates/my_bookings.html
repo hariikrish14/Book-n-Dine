@@ -1,0 +1,150 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>My Bookings</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+  *,*::before,*::after{box-sizing:border-box}
+  html,body{height:100%;margin:0;background:#0d0d0d;color:#dcdcdc;font-family:'Poppins',sans-serif}
+  .container{max-width:1100px;margin:28px auto;padding:18px}
+  .header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+  .title{color:#d2ff1c;font-weight:700;font-size:22px}
+  .muted{color:#aaa;font-size:13px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+
+  /* card */
+  .card{
+    background:#121212;
+    border-radius:12px;
+    padding:14px;
+    border:1px solid rgba(255,255,255,0.03);
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+    transition:transform .18s ease, box-shadow .18s ease;
+  }
+  .card:hover{transform:translateY(-6px);box-shadow:0 14px 30px rgba(0,0,0,0.6);}
+
+  .card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+  .restaurant{font-weight:700;font-size:1rem;color:#dcdcdc}
+  .meta{font-size:0.9rem;color:#aaa}
+  .badge{padding:6px 10px;border-radius:999px;font-weight:700;font-size:0.85rem}
+  .badge.confirmed{background:#2e7d32;color:#fff}   /* green */
+  .badge.pending{background:#ffb300;color:#000}     /* amber */
+  .badge.cancelled{background:transparent;border:1px solid #444;color:#aaa}
+
+  .body-row{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+  .left-col{display:flex;flex-direction:column;gap:6px}
+  .small{font-size:0.9rem;color:#bbb}
+
+  /* QR */
+  .qr-img{width:88px;height:88px;border-radius:8px;object-fit:contain;border:1px solid rgba(255,255,255,0.03);background:#0b0b0b;padding:6px}
+
+  /* actions */
+  .actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .btn{display:inline-block;padding:8px 12px;border-radius:8px;border:none;font-weight:700;cursor:pointer;text-decoration:none;text-align:center}
+  .btn-ghost{background:transparent;border:1px solid #333;color:#dcdcdc}
+  .btn-primary{background:#d2ff1c;color:#000}
+  .btn-danger{background:transparent;border:1px solid #ff4d4d;color:#ff4d4d}
+  .btn-disabled{opacity:0.6;pointer-events:none}
+
+  /* empty state */
+  .empty{padding:18px;border-radius:10px;background:#1b1b1b;border:1px dashed #333;color:#aaa;text-align:center}
+
+  @media(max-width:700px){
+    .container{padding:12px}
+    .header{flex-direction:column;align-items:flex-start}
+    .grid{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div>
+        <div class="title">My Bookings</div>
+        <div class="muted">Upcoming, confirmed and cancelled bookings</div>
+      </div>
+      <div>
+        <a href="{% url 'user_homepage' %}" class="btn btn-ghost">Browse Restaurants</a>
+        <a href="{% url 'edit_userprofile' %}" class="btn btn-ghost">Profile</a>
+      </div>
+    </div>
+
+    <div class="grid">
+      {% for b in bookings %}
+        <div class="card" id="booking-{{ b.pk }}">
+          <div class="card-top">
+            <div>
+              <div class="restaurant">{{ b.restaurant.name }} <span style="color:#aaa">— {{ b.table.name }}</span></div>
+              <div class="meta">{{ b.date }} · {{ b.time }} · {{ b.guests }} guests</div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px">
+              {% if b.status == 'cancelled' %}
+                <span class="badge cancelled">Cancelled</span>
+              {% else %}
+                {% if b.payment_status == b.PAYMENT_PAID %}
+                  <span class="badge confirmed">Paid</span>
+                {% else %}
+                  <span class="badge pending">Pending</span>
+                {% endif %}
+              {% endif %}
+              <div class="small" style="color:#999;">Booking ID: {{ b.booking_id }}</div>
+            </div>
+          </div>
+
+          <div class="body-row">
+            <div class="left-col">
+              <div class="small">Price: ₹{{ b.price }}</div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px">
+              {% if b.payment_status == b.PAYMENT_PAID and b.payment and b.payment.qr_code %}
+                <img src="{{ b.payment.qr_code.url }}" alt="QR" class="qr-img">
+              {% else %}
+                <div class="qr-img" style="display:flex;align-items:center;justify-content:center;color:#666;font-size:12px">No QR</div>
+              {% endif %}
+
+              <div class="actions">
+                <a class="btn btn-ghost" href="{% url 'booking_confirm' b.pk %}">View</a>
+
+                {% if b.status == 'cancelled' %}
+                  <!-- Delete button (only for cancelled bookings) -->
+                  <form method="POST" action="{% url 'user_delete_booking' b.pk %}" onsubmit="return confirm('Delete this booking permanently?');">
+                      {% csrf_token %}
+                      <button type="submit" class="btn btn-danger">Delete</button>
+                  </form>
+                {% else %}
+                  {% if b.payment_status != b.PAYMENT_PAID %}
+                    <!-- Pay -->
+                    <form method="POST" action="{% url 'booking_confirm_and_pay' b.pk %}" style="margin:0;">
+                      {% csrf_token %}
+                      <button type="submit" class="btn btn-primary">Pay</button>
+                    </form>
+
+                    <!-- Cancel -->
+                    <form method="POST" action="{% url 'cancel_booking' b.pk %}" style="margin:0;" onsubmit="return confirm('Are you sure you want to cancel this booking?');">
+                      {% csrf_token %}
+                      <button type="submit" class="btn btn-ghost" style="color:#ff4d4d">Cancel</button>
+                    </form>
+                  {% else %}
+                    <a class="btn btn-primary" href="{% url 'payment_success' b.pk %}">Receipt</a>
+                  {% endif %}
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        </div>
+      {% empty %}
+        <div class="empty">You have no bookings yet. <a href="{% url 'user_homepage' %}" style="color:#d2ff1c;">Book a table</a> to get started.</div>
+      {% endfor %}
+    </div>
+  </div>
+</body>
+</html>
